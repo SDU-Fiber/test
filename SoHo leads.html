@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoHo Business Leads</title>
+    <!-- Tailwind CSS for layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for AI Statistics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- jsPDF for PDF Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f4f4f4; }
+        .voda-red { background-color: #E60000; }
+        .voda-text { color: #E60000; }
+        .btn-voda { background-color: #E60000; color: white; transition: 0.3s; border: none; }
+        .btn-voda:hover { background-color: #bd0000; cursor: pointer; }
+        .card { background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+        
+        .status-new { background: #e0f2fe; color: #0369a1; }
+        .status-negotiate { background: #fef3c7; color: #92400e; }
+        .status-closedwon { background: #dcfce7; color: #166534; }
+        .status-closedlost { background: #fee2e2; color: #991b1b; }
+        
+        .btn-delete { color: #ef4444; transition: 0.2s; }
+        .btn-delete:hover { color: #b91c1c; transform: scale(1.1); }
+        .btn-edit { color: #2563eb; transition: 0.2s; }
+        .btn-edit:hover { color: #1d4ed8; transform: scale(1.1); }
+
+        /* Custom scrollbar for notes */
+        .notes-scroll { max-height: 60px; overflow-y: auto; font-size: 11px; line-height: 1.2; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+    <!-- Login Section -->
+    <div id="loginSection" class="flex items-center justify-center min-h-screen">
+        <div class="card p-8 w-full max-w-md">
+            <div class="text-center mb-6 border-b pb-4">
+                <h1 class="text-3xl font-extrabold voda-text tracking-tighter">SoHo</h1>
+                <p class="text-xl font-bold text-gray-800">Business Leads</p>
+                <p class="text-gray-500 mt-2 italic text-sm">Local Offline Mode</p>
+            </div>
+            <div class="space-y-4 text-left">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700">Username</label>
+                    <input type="text" id="username" placeholder="admin" class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700">Password</label>
+                    <input type="password" id="password" placeholder="••••••••" class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+                <button onclick="handleLogin()" class="w-full btn-voda py-3 rounded-lg font-bold">Login as Admin</button>
+                <div class="relative flex py-3 items-center">
+                    <div class="flex-grow border-t border-gray-300"></div>
+                    <span class="flex-shrink mx-4 text-gray-400 text-xs font-bold uppercase">Staff Entry</span>
+                    <div class="flex-grow border-t border-gray-300"></div>
+                </div>
+                <button onclick="showGuestSubmission()" class="w-full bg-gray-800 text-white py-3 rounded-lg font-bold">Sales Submission</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main System Container -->
+    <div id="mainApp" class="hidden">
+        <header class="voda-red text-white p-4 shadow-lg flex justify-between items-center px-8">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl font-black tracking-tighter">SoHo</span>
+                <span class="text-lg font-light opacity-80 border-l pl-3 ml-1">Business Leads</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span id="userDisplay" class="font-semibold bg-white bg-opacity-20 px-3 py-1 rounded text-sm">User</span>
+                <button onclick="logout()" class="bg-white text-red-600 px-4 py-1 rounded-md text-sm font-bold shadow hover:bg-gray-100">Logout</button>
+            </div>
+        </header>
+
+        <div class="flex flex-col lg:flex-row min-h-screen">
+            <!-- Sidebar -->
+            <nav id="adminSidebar" class="w-full lg:w-64 bg-white shadow-md p-6 hidden">
+                <ul class="space-y-4">
+                    <li>
+                        <button onclick="switchTab('dashboard')" class="w-full text-left p-3 rounded-lg hover:bg-red-50 voda-text font-bold transition flex items-center gap-2">
+                            <span>📊</span> Analytics
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="switchTab('salesList')" class="w-full text-left p-3 rounded-lg hover:bg-red-50 text-gray-700 font-medium transition flex items-center gap-2">
+                            <span>📋</span> Manage Leads
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Content Area -->
+            <main class="flex-1 p-6">
+                
+                <!-- Submission Form -->
+                <div id="submissionView" class="max-w-3xl mx-auto card p-8 hidden">
+                    <h2 class="text-2xl font-bold voda-text mb-6">Create New Lead</h2>
+                    <form id="leadForm" class="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Company Name</label>
+                            <input type="text" id="custName" required class="w-full p-3 border rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Contact Number</label>
+                            <input type="tel" id="custNumber" required class="w-full p-3 border rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Advisor Name</label>
+                            <input type="text" id="advisorName" required class="w-full p-3 border rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Date</label>
+                            <input type="date" id="saleDate" required class="w-full p-3 border rounded-lg">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-bold text-gray-700 mb-1">Feedback / Notes</label>
+                            <textarea id="feedback" placeholder="Add details about the lead..." class="w-full p-3 border rounded-lg h-24"></textarea>
+                        </div>
+                        <button type="submit" class="md:col-span-2 btn-voda py-4 rounded-lg font-bold text-lg">Submit Lead</button>
+                    </form>
+                </div>
+
+                <!-- Admin Dashboard -->
+                <div id="dashboardView" class="hidden space-y-6">
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                        <div class="card p-4 text-center border-b-4 border-gray-400">
+                            <h3 class="text-gray-500 text-[10px] uppercase font-bold tracking-widest">Total</h3>
+                            <p id="totalSales" class="text-2xl font-black text-gray-800">0</p>
+                        </div>
+                        <!-- ... other stats ... -->
+                        <div class="card p-4 text-center border-b-4 border-blue-400">
+                            <h3 class="text-gray-500 text-[10px] uppercase font-bold tracking-widest">New</h3>
+                            <p id="newCount" class="text-2xl font-black text-gray-800">0</p>
+                        </div>
+                        <div class="card p-4 text-center border-b-4 border-yellow-400">
+                            <h3 class="text-gray-500 text-[10px] uppercase font-bold tracking-widest">Neg.</h3>
+                            <p id="negCount" class="text-2xl font-black text-gray-800">0</p>
+                        </div>
+                        <div class="card p-4 text-center border-b-4 border-green-500">
+                            <h3 class="text-gray-500 text-[10px] uppercase font-bold tracking-widest">Won</h3>
+                            <p id="wonCount" class="text-2xl font-black text-gray-800">0</p>
+                        </div>
+                        <div class="card p-4 text-center border-b-4 border-red-500">
+                            <h3 class="text-gray-500 text-[10px] uppercase font-bold tracking-widest">Lost</h3>
+                            <p id="lostCount" class="text-2xl font-black text-gray-800">0</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="card p-6 min-h-[300px]">
+                            <h3 class="font-bold text-lg mb-4">Pipeline Distribution</h3>
+                            <div class="h-[250px]"><canvas id="salesChart"></canvas></div>
+                        </div>
+                        <div class="card p-6">
+                            <h3 class="font-bold text-lg mb-4">Performance Insights</h3>
+                            <div id="aiAnalysis" class="text-sm text-gray-600 bg-gray-50 p-4 rounded-lg italic border">Analysis loading...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sales List Table -->
+                <div id="salesListView" class="hidden card overflow-hidden">
+                    <div class="p-5 voda-red text-white flex justify-between items-center">
+                        <h3 class="font-bold">Lead Database & Management</h3>
+                        <div class="flex gap-2">
+                            <button onclick="exportExcel()" class="bg-white text-green-700 px-3 py-1 rounded text-xs font-bold">Excel</button>
+                            <button onclick="exportPDF()" class="bg-white text-blue-700 px-3 py-1 rounded text-xs font-bold">PDF</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-gray-100 border-b text-gray-500 uppercase text-[10px] font-bold">
+                                <tr>
+                                    <th class="p-4">Date</th>
+                                    <th class="p-4">Company</th>
+                                    <th class="p-4">Advisor</th>
+                                    <th class="p-4 w-1/4">Advisor Feedback</th>
+                                    <th class="p-4">Status</th>
+                                    <th class="p-4 text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="salesTableBody" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Edit Modal -->
+    <div id="editModal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl p-8 max-w-lg w-full shadow-2xl">
+            <h3 class="text-xl font-bold mb-4 voda-text">Admin Review / Edit</h3>
+            <div class="space-y-4">
+                <input type="hidden" id="editId">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase">Update Status</label>
+                    <select id="editStatus" class="w-full p-2 border rounded-lg mt-1 font-bold">
+                        <option>New</option>
+                        <option>Negotiate</option>
+                        <option>Closed Won</option>
+                        <option>Closed Lost</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase">Feedback / Admin Notes</label>
+                    <textarea id="editFeedback" class="w-full p-3 border rounded-lg mt-1 h-32 text-sm"></textarea>
+                </div>
+            </div>
+            <div class="flex gap-4 mt-6">
+                <button onclick="saveEdit()" class="btn-voda px-6 py-3 rounded-lg font-bold flex-1">Save Changes</button>
+                <button onclick="closeEdit()" class="bg-gray-200 text-gray-800 px-6 py-3 rounded-lg font-bold flex-1">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Delete -->
+    <div id="confirmModal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl p-8 max-w-sm w-full text-center shadow-2xl">
+            <p class="mb-6 font-bold text-gray-800">Delete this lead permanently?</p>
+            <div class="flex gap-4">
+                <button id="confirmYes" class="bg-red-600 text-white px-6 py-3 rounded-lg font-bold flex-1">Delete</button>
+                <button onclick="closeConfirm()" class="bg-gray-200 text-gray-800 px-6 py-3 rounded-lg font-bold flex-1">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Simple Alert -->
+    <div id="customAlert" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl p-8 max-w-xs w-full text-center">
+            <p id="alertMsg" class="mb-4 font-bold"></p>
+            <button onclick="closeAlert()" class="btn-voda px-6 py-2 rounded-lg w-full">OK</button>
+        </div>
+    </div>
+
+    <script>
+        let leads = JSON.parse(localStorage.getItem('soho_leads_v2')) || [];
+        let isAdmin = false;
+        let myChart = null;
+
+        function handleLogin() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            if (user === 'admin' && pass === 'VFqatar@123') {
+                isAdmin = true;
+                document.getElementById('loginSection').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                document.getElementById('adminSidebar').classList.remove('hidden');
+                document.getElementById('userDisplay').innerText = "Admin Account";
+                switchTab('dashboard');
+            } else { showAlert('Invalid credentials'); }
+        }
+
+        function showGuestSubmission() {
+            isAdmin = false;
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            document.getElementById('adminSidebar').classList.add('hidden');
+            document.getElementById('userDisplay').innerText = "Sales Team";
+            switchTab('submission');
+        }
+
+        function logout() { location.reload(); }
+
+        function switchTab(tab) {
+            document.getElementById('submissionView').classList.add('hidden');
+            document.getElementById('dashboardView').classList.add('hidden');
+            document.getElementById('salesListView').classList.add('hidden');
+            if (tab === 'submission') document.getElementById('submissionView').classList.remove('hidden');
+            if (tab === 'dashboard') { document.getElementById('dashboardView').classList.remove('hidden'); renderDashboard(); }
+            if (tab === 'salesList') { document.getElementById('salesListView').classList.remove('hidden'); renderSalesTable(); }
+        }
+
+        document.getElementById('leadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const newLead = {
+                id: Date.now(),
+                date: document.getElementById('saleDate').value,
+                name: document.getElementById('custName').value,
+                phone: document.getElementById('custNumber').value,
+                advisor: document.getElementById('advisorName').value,
+                feedback: document.getElementById('feedback').value || "No feedback provided",
+                status: 'New'
+            };
+            leads.push(newLead);
+            localStorage.setItem('soho_leads_v2', JSON.stringify(leads));
+            showAlert('Lead Submitted!');
+            this.reset();
+        });
+
+        function renderSalesTable() {
+            const tbody = document.getElementById('salesTableBody');
+            tbody.innerHTML = '';
+            [...leads].reverse().forEach(lead => {
+                const badgeClass = lead.status.toLowerCase().replace(" ", "");
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="p-4 text-xs font-mono text-gray-500">${lead.date}</td>
+                    <td class="p-4">
+                        <div class="font-bold text-gray-800">${lead.name}</div>
+                        <div class="text-[10px] text-gray-400">${lead.phone}</div>
+                    </td>
+                    <td class="p-4 text-gray-600">${lead.advisor}</td>
+                    <td class="p-4">
+                        <div class="notes-scroll italic text-gray-500 border-l-2 pl-2">
+                            ${lead.feedback}
+                        </div>
+                    </td>
+                    <td class="p-4"><span class="status-badge status-${badgeClass}">${lead.status}</span></td>
+                    <td class="p-4">
+                        <div class="flex justify-center gap-3">
+                            ${isAdmin ? `
+                                <button onclick="openEdit(${lead.id})" class="btn-edit" title="Edit/Review">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                    </svg>
+                                </button>
+                                <button onclick="confirmDelete(${lead.id})" class="btn-delete" title="Delete">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            ` : '-'}
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // ADMIN EDIT FUNCTIONS
+        function openEdit(id) {
+            const lead = leads.find(l => l.id === id);
+            if (!lead) return;
+            document.getElementById('editId').value = id;
+            document.getElementById('editStatus').value = lead.status;
+            document.getElementById('editFeedback').value = lead.feedback;
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        function saveEdit() {
+            const id = parseInt(document.getElementById('editId').value);
+            const newStatus = document.getElementById('editStatus').value;
+            const newFeedback = document.getElementById('editFeedback').value;
+            
+            leads = leads.map(l => l.id === id ? {...l, status: newStatus, feedback: newFeedback} : l);
+            localStorage.setItem('soho_leads_v2', JSON.stringify(leads));
+            closeEdit();
+            renderSalesTable();
+            renderDashboard();
+        }
+
+        function closeEdit() { document.getElementById('editModal').classList.add('hidden'); }
+
+        function confirmDelete(id) {
+            document.getElementById('confirmModal').classList.remove('hidden');
+            document.getElementById('confirmYes').onclick = () => {
+                leads = leads.filter(l => l.id !== id);
+                localStorage.setItem('soho_leads_v2', JSON.stringify(leads));
+                document.getElementById('confirmModal').classList.add('hidden');
+                renderSalesTable();
+                renderDashboard();
+            };
+        }
+        function closeConfirm() { document.getElementById('confirmModal').classList.add('hidden'); }
+
+        function renderDashboard() {
+            const stats = {
+                total: leads.length,
+                New: leads.filter(l => l.status === 'New').length,
+                Negotiate: leads.filter(l => l.status === 'Negotiate').length,
+                Won: leads.filter(l => l.status === 'Closed Won').length,
+                Lost: leads.filter(l => l.status === 'Closed Lost').length
+            };
+            document.getElementById('totalSales').innerText = stats.total;
+            document.getElementById('newCount').innerText = stats.New;
+            document.getElementById('negCount').innerText = stats.Negotiate;
+            document.getElementById('wonCount').innerText = stats.Won;
+            document.getElementById('lostCount').innerText = stats.Lost;
+            
+            const ctx = document.getElementById('salesChart').getContext('2d');
+            if (myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['New', 'Negotiate', 'Won', 'Lost'],
+                    datasets: [{
+                        data: [stats.New, stats.Negotiate, stats.Won, stats.Lost],
+                        backgroundColor: ['#0ea5e9', '#f59e0b', '#22c55e', '#ef4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            document.getElementById('aiAnalysis').innerHTML = stats.total > 0 ? 
+                `Current conversion rate is <b>${((stats.Won / stats.total) * 100).toFixed(1)}%</b>. 
+                Keep track of the <b>${stats.Negotiate}</b> deals in negotiation.` : "No data available yet.";
+        }
+
+        function exportExcel() {
+            const ws = XLSX.utils.json_to_sheet(leads);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Leads");
+            XLSX.writeFile(wb, "SoHo_Leads.xlsx");
+        }
+
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text("SoHo Leads Status Report", 14, 15);
+            doc.autoTable({
+                head: [['Date', 'Company', 'Advisor', 'Status', 'Notes']],
+                body: leads.map(l => [l.date, l.name, l.advisor, l.status, l.feedback]),
+                startY: 25
+            });
+            doc.save('SoHo_Leads.pdf');
+        }
+
+        function showAlert(msg) {
+            document.getElementById('alertMsg').innerText = msg;
+            document.getElementById('customAlert').classList.remove('hidden');
+        }
+        function closeAlert() { document.getElementById('customAlert').classList.add('hidden'); }
+    </script>
+</body>
+</html>
